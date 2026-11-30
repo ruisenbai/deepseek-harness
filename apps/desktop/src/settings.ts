@@ -16,7 +16,7 @@ export interface DesktopSettings {
 export async function readDesktopSettings(userData: string): Promise<DesktopSettings> {
   const file = new DesktopSettingsFile(userData)
   const result = await file.initialize()
-  const font = result.kind === 'ready' ? result.sidebarFontSize : undefined
+  const font = result.kind === 'ready' ? result.fields.sidebarFontSize : undefined
   const sidebarFontSize = font?.kind === 'valid' ? font.value : DEFAULT_DESKTOP_SIDEBAR_FONT_SIZE
   if (font?.kind === 'invalid') {
     try { console.warn(`desktop settings: ${file.path}: using the default sidebar size`, font.error) } catch (_logError) {

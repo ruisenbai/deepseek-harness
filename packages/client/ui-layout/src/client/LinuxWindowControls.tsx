@@ -1,8 +1,8 @@
 /** Transparent window controls mounted above the application and its body portals. */
 import { useState } from 'react'
 import { createPortal } from 'react-dom'
-import { IconCloseOutlineMedium, Tooltip } from '@deepseek-ai/dsh-client-ui-primitives'
-import type { HostObservable, InjectFace, PropsLocale } from '@deepseek-ai/dsh-client-ui-slots'
+import { IconCloseOutlineMedium, Tooltip } from '@deepseek-ai/dsh-client-ui-primitives/client'
+import type { HostObservable, InjectFace, PropsLocale } from '@deepseek-ai/dsh-client-ui-slots/client'
 import type { DesktopWindowControls, WindowControlAction } from '../window-controls.ts'
 import css from './LinuxWindowControls.module.css'
 
