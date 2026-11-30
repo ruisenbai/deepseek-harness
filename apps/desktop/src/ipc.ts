@@ -10,7 +10,7 @@ import type { DesktopFileDrag } from '@deepseek-ai/dsh-util-file-drag'
 import type { SharedTextureClientExport } from '@deepseek-ai/dsh-shared-texture/types'
 import type { DesktopWindowControls } from '@deepseek-ai/dsh-client-ui-layout/src/window-controls.ts'
 
-/** Per-conversation completions awaiting an explicit visit to their conversation. */
+/** Host reading positions for one conversation. */
 interface DesktopCompletion {
   readonly sessionId: string
   readonly completedTurn: number
@@ -19,10 +19,12 @@ interface DesktopCompletion {
 
 /** Linux workspace bridge, available only in the trusted main document. */
 export interface LinuxTaskbarBadge {
-  /** Reconcile a Host baseline or one live completion/reading update. */
+  /**
+   * Reconcile the pending taskbar count with Host reading records.
+   * @param records - all accessible records in a baseline, or the records that changed.
+   * @param baseline - whether records replace the complete set of accessible records.
+   */
   observe(records: readonly DesktopCompletion[], baseline: boolean): void
-  /** Consume one pending completion for the conversation the user opened. */
-  opened(sessionId: string): void
 }
 
 /** IPC channel names kept private to the desktop application bundle. */

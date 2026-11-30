@@ -1,4 +1,4 @@
-/** Document-local history of Linux desktop taskbar completions. */
+/** Unread completions displayed on the Linux desktop taskbar. */
 import type { LinuxTaskbarBadge } from './ipc.ts'
 
 const key = 'dsh.desktop.taskbarCompletions.v1'
@@ -9,10 +9,10 @@ function natural(value: unknown): value is number {
 }
 
 /**
- * Count individual completed turns independently of focus and the sidebar read marker.
- * @param storage - document-local persistence, accessed lazily in the workspace.
+ * Count completed turns through the Host's reading records.
+ * @param storage - document-local persistence for counts between page loads.
  * @param display - publish the absolute count to the native launcher.
- * @returns callbacks for the reading stream and explicit conversation visits.
+ * @returns consumer of the Host's reading records.
  */
 export function createTaskbarBadge(storage: () => Storage, display: (count: number) => void): LinuxTaskbarBadge {
   let entries: Map<string, Entry> | undefined
@@ -48,23 +48,28 @@ export function createTaskbarBadge(storage: () => Storage, display: (count: numb
     observe(updates, baseline) {
       const current = records()
       let changed = false
+      if (baseline) {
+        const present = new Set(updates.map(({ sessionId }) => sessionId))
+        for (const id of current.keys()) {
+          if (present.has(id)) continue
+          current.delete(id)
+          changed = true
+        }
+      }
       for (const { sessionId, completedTurn, readTurn } of updates) {
         if (!natural(completedTurn) || !natural(readTurn) || typeof sessionId !== 'string') continue
         const previous = current.get(sessionId)
-        if (completedTurn <= (previous?.[0] ?? 0)) continue
-        // A newly encountered Session can already have many historical turns at its first live completion.
-        const delta = previous ? completedTurn - previous[0] : Number(!baseline || completedTurn > readTurn)
-        current.set(sessionId, [completedTurn, (previous?.[1] ?? 0) + delta])
+        // The first observed turn can follow older history that the Host treated as read.
+        const observed = previous && completedTurn >= previous[0]
+          ? previous[1] + (completedTurn - previous[0])
+          : 1
+        const unread = Math.max(0, completedTurn - readTurn)
+        const pending = Math.min(unread, Math.max(1, observed))
+        if (previous?.[0] === completedTurn && previous[1] === pending) continue
+        current.set(sessionId, [completedTurn, pending])
         changed = true
       }
       if (changed || published === undefined) publish(current, changed)
-    },
-    opened(sessionId) {
-      const current = records()
-      const entry = current.get(sessionId)
-      if (!entry || entry[1] === 0) return
-      current.set(sessionId, [entry[0], entry[1] - 1])
-      publish(current, true)
     },
   }
 }

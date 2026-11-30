@@ -24,17 +24,7 @@ const CARRIER_LOST: RemoteStreamCarrierFailure['code'] = 'gateway/carrier-lost'
 export function installReading(ctx: Context, status: UiSessionStatus): void {
   const badge = (globalThis as typeof globalThis & { dshDesktop?: { taskbarBadge?: {
     observe(records: readonly SessionReadChange['state'][], baseline: boolean): void
-    opened(sessionId: string): void
   } } }).dshDesktop?.taskbarBadge
-  if (badge && typeof document !== 'undefined') ctx.effect(() => {
-    const clicked = (event: MouseEvent): void => {
-      if (event.button !== 0 || !(event.target instanceof Element)) return
-      const body = event.target.closest('[data-conversation-scroll]')?.closest<HTMLElement>('[data-conversation-session]')
-      if (body?.dataset.conversationSession) badge.opened(body.dataset.conversationSession)
-    }
-    document.addEventListener('click', clicked)
-    return () => document.removeEventListener('click', clicked)
-  }, 'session-status: desktop conversation visits')
   const reading = status.reading
   installReadingAcknowledgements(ctx, ctx.sessions, reading)
   // Each access grant runs one stream. Disposal stops failure reports and carrier retries at once, but a frame
