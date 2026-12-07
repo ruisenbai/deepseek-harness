@@ -500,6 +500,13 @@ export interface ConversationShellInjected {
 /** Business callbacks injected into the shared Conversation content. */
 export interface ConversationInjected {
   /**
+   * Register an embedded transcript for read acknowledgements.
+   * @param sessionId - Session displayed in the transcript.
+   * @param visible - whether the registered occurrence still displays its content.
+   * @returns release when the transcript is hidden or unmounted.
+   */
+  retainEmbeddedReading: (sessionId: SessionId, visible: () => boolean) => () => void
+  /**
    * Move this occurrence's draft text and attachments to another Session. Both Sessions must be retained; a draft
    * with a submission in flight stays where it is.
    */

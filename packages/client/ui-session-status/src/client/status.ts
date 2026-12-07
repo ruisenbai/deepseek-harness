@@ -10,6 +10,7 @@ import type { SessionPendingInteraction } from '@deepseek-ai/dsh-client-ui-sessi
 // Retains ui-session's Context and Slot prop declarations for every consumer of this face.
 export type {} from '@deepseek-ai/dsh-client-ui-session/client'
 import type { SessionId } from '@deepseek-ai/dsh-session/types'
+import { installReadingAcknowledgements } from './acknowledge.ts'
 import { SessionReadModel } from './model.ts'
 
 /** Independent UI status facts for one Session identity. */
@@ -64,6 +65,13 @@ export class UiSessionStatus extends Service implements HostObservable<SessionSt
   readonly reading: SessionReadModel
   /** Whether reading marks can be sent: the current Host reading baseline has arrived. */
   readonly readingReady: HostObservable<boolean>
+  /**
+   * Include a displayed embedded transcript in reading acknowledgements.
+   * @param sessionId - Session whose body is displayed.
+   * @param visible - recheck this occurrence before sending a read position.
+   * @returns release when this occurrence is hidden or unmounted.
+   */
+  readonly retainEmbeddedReading: (sessionId: SessionId, visible: () => boolean) => () => void
 
   /**
    * @param ctx - Client root context; its generated `sessionStatus` Remote namespace sends reading marks.
@@ -78,6 +86,7 @@ export class UiSessionStatus extends Service implements HostObservable<SessionSt
     super(ctx, 'uiSession.sessionStatus')
     const reading = new SessionReadModel(ctx.remote.sessionStatus)
     this.reading = reading
+    this.retainEmbeddedReading = installReadingAcknowledgements(ctx, sessions, reading)
     this.readingReady = {
       getSnapshot: () => reading.state.getSnapshot().ready,
       subscribe: listener => reading.state.subscribe(listener),

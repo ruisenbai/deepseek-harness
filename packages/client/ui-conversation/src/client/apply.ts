@@ -364,6 +364,7 @@ export function apply(ctx: Context, config: SyncedConfig<ConversationConfig>): v
       widthControls: { scope: 'root' },
     },
     inject: (sessionId: SessionId | undefined): ConversationInjected => ({
+      retainEmbeddedReading: ctx.uiSession.sessionStatus.retainEmbeddedReading,
       hooks: {
         composerBlock: sessionId === undefined ? ABSENT_BLOCK : composerBlocks.storeFor(sessionId),
       },

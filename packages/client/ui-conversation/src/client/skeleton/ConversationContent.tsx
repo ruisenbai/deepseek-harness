@@ -2,7 +2,8 @@ import { useCallback, useEffect, useRef, useState } from 'react'
 import clsx from 'clsx'
 import type { WorkspaceId } from '@deepseek-ai/dsh-workspace/types'
 import { workspaceDisplayTitle } from '@deepseek-ai/dsh-api-workspace-controller/default-workspace'
-import type { ConversationContentProps, ConversationViewsProps, InputZone } from '../contract/slots.ts'
+import type { SessionId } from '@deepseek-ai/dsh-session/types'
+import type { ConversationContentProps, ConversationInjected, ConversationViewsProps, InputZone } from '../contract/slots.ts'
 import { HeroShell, WorkspaceChip, workspaceLabel } from './EmptyHero.tsx'
 import css from './ConversationRoot.module.css'
 
@@ -12,6 +13,34 @@ function ConversationSessionView({ renderSlot }: ConversationViewsProps) {
 
 function NoConversationWidthControls() {
   return null
+}
+
+/** Docked tabs remain mounted while hidden. Only a displayed, interactive transcript advances its read position. */
+function useEmbeddedReading(body: HTMLElement | null, id: SessionId | undefined, retain: ConversationInjected['retainEmbeddedReading']): void {
+  useEffect(() => {
+    if (!body || id === undefined) return
+    let intersecting = false
+    let release: (() => void) | undefined
+    const visible = (): boolean => intersecting && body.isConnected && body.dataset.conversationSession === id
+      && !body.closest('[hidden], [inert], [aria-hidden="true"]')
+      && getComputedStyle(body).visibility === 'visible'
+    const update = (): void => {
+      if (visible()) release ??= retain(id, visible)
+      else { release?.(); release = undefined }
+    }
+    // A tab can touch the viewport edge at zero area before its opening transition reveals it.
+    const viewport = new IntersectionObserver((entries) => {
+      const last = entries.at(-1)
+      intersecting = !!last && last.isIntersecting && last.intersectionRatio > 0
+      update()
+    }, { threshold: Number.EPSILON })
+    viewport.observe(body)
+    const visibility = new MutationObserver(update)
+    for (let ancestor: HTMLElement | null = body; ancestor !== null; ancestor = ancestor.parentElement) {
+      visibility.observe(ancestor, { attributes: true, attributeFilter: ['hidden', 'inert', 'aria-hidden'] })
+    }
+    return () => { viewport.disconnect(); visibility.disconnect(); release?.() }
+  }, [body, id, retain])
 }
 
 /**
@@ -29,6 +58,7 @@ export function ConversationContent(props: ConversationContentProps) {
   const Views = useFactorySlot('views', ConversationSessionView)
   const WidthControls = useFactorySlot('widthControls', NoConversationWidthControls)
   const [body, setBody] = useState<HTMLDivElement | null>(null)
+  useEmbeddedReading(body, props.variant === 'embedded' && phase === 'active' ? sessionId : undefined, props.retainEmbeddedReading)
   const pendingInteraction = useSessionStatus(snapshot =>
     sessionId === undefined ? undefined : snapshot.get(sessionId)?.pendingInteraction)
   const inputState = useInput(s => s)

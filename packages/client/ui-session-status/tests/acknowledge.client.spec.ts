@@ -59,7 +59,7 @@ function harness({ manual = false, completedTurn = 1, selected = true, ready = t
   vi.stubGlobal('cancelAnimationFrame', () => { frame = undefined })
   const focus = vi.spyOn(document, 'hasFocus').mockReturnValue(true)
   const visible = vi.spyOn(document, 'visibilityState', 'get').mockReturnValue('visible')
-  installReadingAcknowledgements(ctx, { list, binding: () => binding }, { state, acknowledge: mark })
+  const retain = installReadingAcknowledgements(ctx, { list, binding: () => binding }, { state, acknowledge: mark })
   const paint = async () => {
     const callback = frame
     frame = undefined
@@ -80,7 +80,7 @@ function harness({ manual = false, completedTurn = 1, selected = true, ready = t
     binding = bind()
     list.set({ ...list.getSnapshot() })
   }
-  return { ctx, id, state, body, lifecycle, list, mark, paint, focus, visible, session, record, select, rebind }
+  return { ctx, id, retain, state, body, lifecycle, list, mark, paint, focus, visible, session, record, select, rebind }
 }
 
 it('waits for a focused visible main view and an open Session before acknowledging', async () => {
@@ -288,4 +288,50 @@ it('acknowledges a completed turn only after the body advances to the next turn'
   start(3)
   await b.paint()
   expect(b.mark).toHaveBeenCalledExactlyOnceWith(b.id, 2, false)
+})
+
+it('reads the received turn in a displayed embedded transcript and rechecks it at paint', async () => {
+  const b = harness({ selected: false })
+  let visible = false
+  const release = b.retain(b.id, () => visible)
+  await b.paint()
+  expect(b.mark).not.toHaveBeenCalled()
+  visible = true
+  b.record({ completedTurn: 2 })
+  await b.paint()
+  expect(b.mark).not.toHaveBeenCalled()
+  b.focus.mockReturnValue(false)
+  b.body(2)
+  await b.paint()
+  expect(b.mark).not.toHaveBeenCalled()
+  b.focus.mockReturnValue(true)
+  window.dispatchEvent(new Event('focus'))
+  await b.paint()
+  expect(b.mark).toHaveBeenCalledExactlyOnceWith(b.id, 2, false)
+  b.record({ completedTurn: 3 })
+  b.body(3)
+  release()
+  await b.paint()
+  expect(b.mark).toHaveBeenCalledTimes(1)
+})
+
+it('shares an acknowledgement between occurrences and keeps tracking until the last one closes', async () => {
+  const b = harness({ selected: true, manual: true })
+  const visible = () => true
+  const first = b.retain(b.id, visible)
+  const second = b.retain(b.id, visible)
+  await b.paint()
+  expect(b.mark).toHaveBeenCalledExactlyOnceWith(b.id, 1, true)
+  b.select(false)
+  first()
+  first()
+  b.record({ completedTurn: 2, readTurn: 1 })
+  b.body(2)
+  await b.paint()
+  expect(b.mark.mock.calls).toEqual([[b.id, 1, true], [b.id, 2, false]])
+  second()
+  b.record({ completedTurn: 3, readTurn: 2 })
+  b.body(3)
+  await b.paint()
+  expect(b.mark).toHaveBeenCalledTimes(2)
 })

@@ -154,6 +154,7 @@ function mount(
     entryActions?: boolean
     /** Isolate header capability checks from the composer's required layout observers. */
     headerOnly?: boolean
+    embedded?: boolean
   } = {},
 ) {
   const sessionId = 'sessionId' in options ? options.sessionId : SID
@@ -360,6 +361,8 @@ function mount(
   )) as ConversationContentProps['renderSlotChain']
   const SessionProvider: ConversationContentProps['SessionProvider'] = ({ children }) => children
   const moveDraft = vi.fn<WorkspaceSessionAdopter>()
+  const releaseReading = vi.fn()
+  const retainEmbeddedReading = vi.fn<ConversationContentProps['retainEmbeddedReading']>(() => releaseReading)
   const renderFactorySlot = ((_name: string, input: ConversationContentInputProps, factoryOptions?: {
     slots?: Record<string, (props: never) => ReactNode>
   }) => {
@@ -388,6 +391,7 @@ function mount(
       renderSlotChain,
       renderFactorySlot,
       moveDraft,
+      retainEmbeddedReading,
       t,
     }
     const useFactorySlot = ((name: string, fallback: (props: never) => ReactNode) => (
@@ -395,7 +399,8 @@ function mount(
     )) as ConversationContentProps['useFactorySlot']
     return (
       <FactoryViewsTestContext.Provider value={common}>
-        <ConversationContent {...({ ...common, ...runtimeProps, ...input, useFactorySlot })} />
+        <ConversationContent {...common} {...runtimeProps} {...input}
+          variant={options.embedded ? 'embedded' : input.variant} useFactorySlot={useFactorySlot} />
       </FactoryViewsTestContext.Provider>
     )
   }) as ConversationSlotProps['renderFactorySlot']
@@ -421,7 +426,8 @@ function mount(
   const props: ConversationSlotProps = { ...runtimeProps, renderSlot, renderFactorySlot }
   const view = render(<ConversationMainPanel {...props} />)
   return {
-    view, store, wiring, sink, retargetWorkspace, moveDraft, session, conversation, slotCalls, headerFactory, lineageOwners, seatOwners,
+    view, store, wiring, sink, retargetWorkspace, moveDraft, retainEmbeddedReading, releaseReading, session, conversation,
+    slotCalls, headerFactory, lineageOwners, seatOwners,
     open,
     pickerOwner: () => pickerOwner,
     frameOwner: () => frameOwners.at(-1),
@@ -433,6 +439,36 @@ function mount(
     rerender: () => { view.rerender(<ConversationMainPanel {...props} />) },
   }
 }
+
+it('tracks an embedded transcript only while its tab is visible and interactive', async () => {
+  let intersect: (entries: { isIntersecting: boolean; intersectionRatio: number }[]) => void
+  const disconnect = vi.fn()
+  vi.stubGlobal('IntersectionObserver', class {
+    constructor(callback: typeof intersect) { intersect = callback }
+    observe() {}
+    disconnect = disconnect
+  })
+  const b = mount(sessionSnapshotOf({ blank: false, openState: 'open' }), undefined, undefined, { embedded: true })
+  const panel = b.view.container
+  expect(b.retainEmbeddedReading).not.toHaveBeenCalled()
+  act(() => { intersect([{ isIntersecting: true, intersectionRatio: 1 }]) })
+  expect(b.retainEmbeddedReading).toHaveBeenCalledTimes(1)
+  const [id, visible] = b.retainEmbeddedReading.mock.calls[0]!
+  expect(id).toBe(SID)
+  expect(visible()).toBe(true)
+  panel.setAttribute('inert', '')
+  expect(visible()).toBe(false)
+  await act(async () => { await Promise.resolve() })
+  expect(b.releaseReading).toHaveBeenCalledTimes(1)
+  await act(async () => { panel.removeAttribute('inert') })
+  expect(b.retainEmbeddedReading).toHaveBeenCalledTimes(2)
+  act(() => { intersect([{ isIntersecting: true, intersectionRatio: 0 }]) })
+  expect(b.releaseReading).toHaveBeenCalledTimes(2)
+  act(() => { intersect([{ isIntersecting: true, intersectionRatio: 1 }]) })
+  b.view.unmount()
+  expect(b.releaseReading).toHaveBeenCalledTimes(3)
+  expect(disconnect).toHaveBeenCalledOnce()
+})
 
 describe('Hero chrome', () => {
   it('renders the English preview badge through the hero locale seat', () => {

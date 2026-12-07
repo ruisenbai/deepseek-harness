@@ -34,6 +34,7 @@ function bench() {
     sessionId: id, completedTurn: 1, failed: true, readTurn: 0, manualUnread: false, ...value,
   })
   const opened = (id: SessionId) => ({
+    eventSource: createSnapshotStore({ entries: [] }),
     sessionId: id, session: createSnapshotStore<{ readonly openState: string; readonly running?: boolean }>({ openState: 'open' }),
   })
   const bindings = new Map([viewed, other].map(id => [id, opened(id)]))
