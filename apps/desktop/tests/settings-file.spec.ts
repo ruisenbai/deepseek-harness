@@ -188,7 +188,7 @@ it('reports a committed write when lock cleanup fails, without claiming rollback
   expect(JSON.parse(await readFile(file.path, 'utf8'))).toEqual({ version: '1', updates: { channel: 'stable' } })
 })
 
-it.each(['nightly', 'stable'])('accepts the same channel at the IPC and file boundaries: %s', async (channel) => {
+it.each(['nightly', 'stable', 'develop'])('accepts the same channel at the IPC and file boundaries: %s', async (channel) => {
   const { file } = await fixture(JSON.stringify({ version: '1', updates: { channel } }))
   expect(isDesktopUpdateChannel(channel)).toBe(true)
   expect(await file.read()).toMatchObject({ kind: 'ready', fields: { channel: { kind: 'valid', value: channel } } })
@@ -252,7 +252,7 @@ it('accepts the new channel and persists a warning after a real write with faile
     if (path === `${file.path}.lock`) throw new Error('injected lock removal failure')
     return original(path, options)
   })
-  await expect(settings.save('stable')).resolves.toBeUndefined()
+  await expect(settings.save('stable', true)).resolves.toBeUndefined()
   expect(JSON.parse(await readFile(file.path, 'utf8'))).toEqual({
     version: '1',
     updates: { channel: 'stable', channelUnlocked: true },
@@ -274,7 +274,7 @@ it.each([false, true])('leaves an uncertain write for explicit recovery, committ
     throw new Error('injected uncertain completion')
   })
   const read = vi.spyOn(DesktopSettingsFile.prototype, 'read')
-  await expect(settings.save('stable')).rejects.toMatchObject({ problem: { effect: 'unknown' } })
+  await expect(settings.save('stable', true)).rejects.toMatchObject({ problem: { effect: 'unknown' } })
   expect(write).toHaveBeenCalledTimes(1)
   expect(read).toHaveBeenCalledTimes(1)
   expect(JSON.parse(await readFile(file.path, 'utf8'))).toEqual({
@@ -315,4 +315,21 @@ it('keeps concurrent tray and channel saves under the shared lock without losing
   await Promise.all([holder, ...saves])
   expect(JSON.parse(await readFile(file.path, 'utf8'))).toEqual({ version: '1', sidebarFontSize: 17, updates: { channel: 'nightly', future: 3 }, other: 4 })
   await expect(fs.access(`${file.path}.lock`)).rejects.toMatchObject({ code: 'ENOENT' })
+})
+
+it('discards historical unlock eligibility on any first versioned write', async () => {
+  const { file } = await fixture('{"updates":{"channel":"nightly","channelUnlocked":true,"allowTestAuthPopupWindow":"invalid"}}')
+  await file.initialize()
+  await file.saveUpdates({ allowTestAuthPopupWindow: false })
+  expect(JSON.parse(await readFile(file.path, 'utf8'))).toEqual({
+    version: '1', updates: { channel: 'stable', allowTestAuthPopupWindow: false },
+  })
+})
+
+it('migrates legacy channel eligibility when the first save comes from the tray', async () => {
+  const { file } = await fixture('{"updates":{"channel":"nightly","channelUnlocked":true,"future":3}}')
+  await file.saveSidebarFontSize(18)
+  expect(JSON.parse(await readFile(file.path, 'utf8'))).toEqual({
+    version: '1', sidebarFontSize: 18, updates: { channel: 'stable', future: 3 },
+  })
 })
