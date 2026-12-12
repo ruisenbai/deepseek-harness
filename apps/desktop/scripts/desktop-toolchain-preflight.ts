@@ -92,13 +92,6 @@ export async function probeDesktopToolchain(
   const tar = await probeTar()
   if (tar !== undefined) failures.push({ tool: 'tar', detail: tar })
   if (platform === 'win32') failures.push(...await probeWindowsInstallerToolchain(environment))
-  if (platform === 'linux') {
-    try {
-      await run('pkg-config', ['--exists', 'vips-cpp'], { env: environment, timeout: 20_000 })
-    } catch (error) {
-      failures.push({ tool: 'libvips', detail: `Install libvips development files and pkg-config: ${error instanceof Error ? error.message : String(error)}` })
-    }
-  }
   return failures
 }
 

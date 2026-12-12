@@ -12,7 +12,6 @@ export function prepareDesktopCli(destination: string, platform: 'darwin' | 'win
   const name = platform === 'win32' ? 'dsh.cmd' : 'dsh'
   const command = join(destination, 'bin', name)
   mkdirSync(join(destination, 'bin'), { recursive: true })
-  const source = platform === 'linux' ? join(import.meta.dirname, 'linux-cli.sh') : join(import.meta.dirname, '..', 'cli', name)
-  copyFileSync(source, command)
+  copyFileSync(join(import.meta.dirname, '..', 'cli', name), command)
   if (platform !== 'win32') chmodSync(command, 0o755)
 }

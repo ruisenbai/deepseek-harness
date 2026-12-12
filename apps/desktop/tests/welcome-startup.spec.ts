@@ -67,6 +67,7 @@ vi.mock('electron', () => ({
     setAppLogsPath: vi.fn(),
     getPreferredSystemLanguages: () => ['en-US'],
     on: (name: string, callback: (...args: unknown[]) => void) => { state.appListeners.set(name, callback) },
+    once: vi.fn(),
     quit: state.quit,
     exit: vi.fn(),
   },

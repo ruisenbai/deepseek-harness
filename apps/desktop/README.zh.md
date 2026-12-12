@@ -77,7 +77,7 @@ macOS 安装会创建 `/usr/local/bin/dsh`；目录权限需要时，系统会�
 
 Windows 在整个运行期间常驻托盘图标。悬停提示为产品名，单击显示并聚焦窗口，右键菜单提供壳语言下的"打开 DeepSeek Harness"和"退出 DeepSeek Harness"。首次隐藏前复用更新弹窗，显示“正在运行的任务不会中断，可在系统托盘中重新打开窗口”和“确认”按钮。确认后隐藏窗口，并在 Electron userData 下写入 `background-close-confirmed`；Esc、关闭弹窗或加载失败均保持主窗口可见，不记录确认。重复关闭请求会聚焦已有壳弹窗。覆盖更新保留标记，卸载删除标记。旧的 `background-notice-shown` 标记不会跳过此确认。关闭窗口不发送系统通知。托盘位图是 `resources/tray-windows.ico`，由 `pnpm run render:tray-icon` 从 `resources/icon-windows.svg` 按 16、20、24、32、40、48、64 像素分别渲染，打包为 `resources/tray.ico`。macOS 不提供菜单栏图标。
 
-Linux 在整个运行期间使用随包分发的应用 PNG 作为托盘图标。激活托盘图标会最小化可见窗口，或恢复、打开已最小化或隐藏的窗口；具体激活手势由桌面环境决定。右键菜单提供本地化的“打开”“重启”和“退出”。“打开”始终恢复并聚焦窗口。“重启”沿用下方任务确认，标题和按钮改为“重启”，确认后等待 Host 和内嵌视图完成清理再重新启动；取消时任务继续运行。并发请求退出和重启时，以第一次请求的操作为准。无法重启时显示错误，应用继续运行。若托盘创建失败，关闭窗口会进入普通退出流程。Linux 保留可拖动的原生标题栏和窗口按钮，隐藏 Application 和 Edit 菜单，并保留 Ctrl+Q 作为明确退出的快捷键。
+Linux 在整个运行期间使用随包分发的应用 PNG 作为托盘图标。激活托盘图标会最小化可见窗口，或恢复、打开已最小化或隐藏的窗口；具体激活手势由桌面环境决定。右键菜单提供本地化的“打开”“重启”和“退出”。“打开”始终恢复并聚焦窗口。“重启”沿用下方任务确认，标题和按钮改为“重启”，确认后等待 Host 和内嵌视图完成清理再重新启动；取消时任务继续运行。并发请求退出和重启时，以第一次请求的操作为准。无法重启时显示错误，应用继续运行。若托盘创建失败，关闭窗口会进入普通退出流程。
 
 Linux 任务栏图标显示还未阅读的完成轮数。查看会话或将它标为已读时，角标扣除宿主已确认读过的轮次。刷新页面后，角标会和当前阅读记录重新同步。KDE Plasma 等支持数字角标的任务栏在计数归零时隐藏角标。
 
@@ -173,7 +173,7 @@ Windows 和 macOS 会在原生全屏切换及每次页面加载后向渲染器�
 
 Windows 使用 40 DIP 顶栏，保留原生窗口按钮，颜色随应用调色板同步。侧栏开关旁的本地化“应用”和“编辑”入口打开原生弹出菜单。仅当应用框架发布 shell overlay 席位后才挂载菜单，启动加载期间不显示。“应用”提供关于、设置、检查更新、管理 dsh 命令、开发者工具和退出；“编辑”向当前编辑器发送对应按键，提供撤销、重做、剪切、复制、粘贴、删除和全选，不受自定义快捷键绑定影响。插件管理使用主应用的“插件”页面。按 Alt 不会出现额外的原生菜单行。其他平台保留原生菜单。可编辑区域保留快捷键和不带快捷键标注的右键菜单；命令可用状态由 Chromium 提供，选中的只读文本提供“复制”命令。
 
-macOS 上自定义菜单保留 Electron 的标准 Window 菜单及应用隐藏命令，包括 Minimize（⌘M）和 Hide（⌘H）。其 Edit 菜单复制 Electron 的默认菜单，把 Paste and Match Style 绑定到 ⇧⌘V，并保留 Electron 默认的 ⌥⇧⌘V 作为隐藏别名；Substitutions 和 Speech 标题取自桌面端语言包，其余条目保留 Electron 的英文标签。Linux 不显示应用菜单和 Edit 菜单。原生标题栏保留窗口按钮，按住标题栏即可拖动窗口。按 Ctrl+Q 退出。
+macOS 上自定义菜单保留 Electron 的标准 Window 菜单及应用隐藏命令，包括 Minimize（⌘M）和 Hide（⌘H）。其 Edit 菜单复制 Electron 的默认菜单，把 Paste and Match Style 绑定到 ⇧⌘V，并保留 Electron 默认的 ⌥⇧⌘V 作为隐藏别名；Substitutions 和 Speech 标题取自桌面端语言包，其余条目保留 Electron 的英文标签。Linux 不显示应用菜单和 Edit 菜单。按住顶栏空白处即可拖动窗口。右上角的按钮分别用于最小化、最大化或还原、关闭窗口。按 Ctrl+Q 退出。
 
 ### 运行时与插件激活
 
@@ -249,6 +249,8 @@ Desktop 在 Host 启动后、打开工作区前检查模型 API Key 引用是否
 <a id="unsigned-windows-test-installer"></a>
 <a id="local-macos-dmg-without-release-signing"></a>
 <a id="local-official-bundles-from-a-loopback-registry"></a>
+
+在 Linux x64 上，从仓库根目录运行 `pnpm run package:desktop:linux:x64:local --build-version <version>`，将 `<version>` 换成[已确认的完整版本号](packaging/README.zh.md#release-versions)。构建会生成 AppImage 和对应的解包应用，两者都包含 libvips。运行 `pnpm run install:desktop:linux` 可将解包应用复制到 `~/.local/opt/deepseek-harness/` 并更新当前用户的启动器。
 
 构建与发布操作请使用独立指南。共享 Windows runner 存在已接受的凭据和设备隔离限制；签名或执行分支代码前必须阅读。
 
@@ -394,7 +396,6 @@ node apps/desktop/node_modules/pnpm/bin/pnpm.mjs --dir apps/desktop run test:upd
 - 账号登录尚未接入；登录按钮禁用。Windows 材质效果仍需平台验证。
 
 - 发布签名、公证、更新托管和跨上一版本的已安装产物验证需要生产发布环境。
-- Linux x64 本地安装包需要与所选 sharp 版本兼容的系统 libvips，见 [Linux 构建与安装](packaging/README.zh.md#linux-local-installation)。
 - 依赖的生命周期脚本遵循 pnpm 的构建权限；Desktop 不提供单独的审批对话框。
 - 桌面壳与 CLI dsh 共享 `$DSH_HOME` 下的会话、设置、凭据、工作区和存储，但可执行包、插件激活和锁文件彼此隔离。
 - 在 Electron win32-arm64 宿主上，未打包启动现在可以成功，但载荷仍为 x64：`packages/skill/tool-workspace-dependencies/src/index.ts` 的架构校验会把载荷记录的架构与宿主 `process.arch` 比较，因此 `load_workspace_dependencies` 工具仍可能拒绝 primary runtime。
