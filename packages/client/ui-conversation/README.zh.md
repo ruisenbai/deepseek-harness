@@ -28,7 +28,7 @@ kind: "package-reference"
 <a id="conversation-assembly"></a>
 ## Conversation 组装
 
-Linux 桌面端的聊天缩放同时作用于正文、消息卡片、输入框和会话面板。左侧导航单独设置字号。拖动正文宽度手柄时，位移按当前聊天比例换算。
+Linux 桌面端滚动聊天内容以显示获得焦点的控件时，标题行保持原位。顶栏右侧的操作按钮为窗口按钮提供垂直对齐位置。聊天缩放同时作用于正文、消息卡片、输入框和会话面板。左侧导航单独设置字号。拖动正文宽度手柄时，位移按当前聊天比例换算。
 
 `UiConversation.events` 是 event Definition 的唯一 registry，`UiConversation.views` 是 target snapshot builder 的唯一 registry。两者都拒绝重复 key、保持注册顺序、返回幂等 disposer，并在 contribution roster 变化时重建现有 binding。`UiConversation.binding(bindingOrSessionId)` 为当前 Session Controller binding 返回 identity 稳定的 Conversation binding，不会另开事件源。View Definition 可以在 `accepts` 中列出自己接受的焦点类型；焦点是以 `kind` 区分的 `ConversationFocus` 值，例如 `{ kind: 'tool-call', callId }` 或 `{ kind: 'request', turn, step }`。仅当接受该类型的目标拥有可见的 View 条目时，Conversation 才提供对应的 Inspect 回调；Chat 直接使用这些回调，不选择目标。
 

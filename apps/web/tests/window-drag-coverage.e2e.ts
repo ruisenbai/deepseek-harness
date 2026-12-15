@@ -290,6 +290,55 @@ describe('web e2e: macOS window drag coverage', () => {
     } finally { await page.close() }
   })
 
+  it('keeps Linux window buttons centered on the visible conversation actions when the title row moves', async () => {
+    const { page, tripwire } = await desktopPage('linux')
+    try {
+      await connectTranscriptWorkspace(page, 'window-button-alignment')
+      const header = page.locator('[data-slot="conversation.header"] > header')
+      const corner = page.locator('[data-conversation-header-corner]')
+      const controls = page.locator('[data-linux-window-controls] button')
+      await corner.waitFor()
+      const center = () => corner.evaluate((element) => {
+        const box = element.getBoundingClientRect()
+        return box.y + box.height / 2
+      })
+      const checkAlignment = async () => {
+        const y = await center()
+        const centers = await controls.evaluateAll(buttons => buttons.map((button) => {
+          const box = button.getBoundingClientRect()
+          return box.y + box.height / 2
+        }))
+        expect(centers).toHaveLength(3)
+        for (const value of centers) expect(Math.abs(value - y)).toBeLessThan(0.5)
+      }
+      await settled(page)
+      await checkAlignment()
+      const initial = await center()
+      // A focus reveal just below the viewport must not scroll the title out of the window.
+      await header.evaluate((element) => {
+        const frame = element.closest('[data-phase="active"]')!
+        const target = document.createElement('button')
+        target.style.cssText = 'position: absolute; top: 100%; width: 6px; height: 6px; padding: 0; border: 0'
+        frame.append(target)
+        target.focus()
+        target.scrollIntoView({ block: 'end', behavior: 'instant' })
+      })
+      expect(await center()).toBe(initial)
+      // Exercise a compact title row without assuming a fixed button inset.
+      await header.evaluate((element) => {
+        element.style.minHeight = '0'
+        element.style.paddingTop = '4px'
+      })
+      expect(await center()).toBeLessThan(initial - 5)
+      for (const width of [1280, 520]) {
+        await page.setViewportSize({ width, height: 820 })
+        await settled(page)
+        await checkAlignment()
+      }
+      expect(tripwire.pageErrors).toEqual([])
+    } finally { await page.close() }
+  })
+
   it('matches Linux window control hover backgrounds to sidebar buttons across themes and widths', async () => {
     const { page, tripwire } = await desktopPage('linux')
     try {
@@ -314,7 +363,7 @@ describe('web e2e: macOS window drag coverage', () => {
               hit: button.contains(document.elementFromPoint(box.x + box.width / 2, box.y + box.height / 2)) }
           }))
           expect(geometry).toHaveLength(3)
-          expect(geometry.every(box => box.width === 28 && box.height === 28 && box.top === 11
+          expect(geometry.every(box => box.width === 28 && box.height === 28 && Math.abs(box.top - 11) < 0.5
             && box.right <= width - 12 && box.hit && box.background === 'rgba(0, 0, 0, 0)')).toBe(true)
           expect(swallowedBoxes(await collectedSurface(page, INTERACTIVE_SELECTOR))).toEqual([])
           for (const button of await controls.getByRole('button').all()) {

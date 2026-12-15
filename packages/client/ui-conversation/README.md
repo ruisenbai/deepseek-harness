@@ -28,7 +28,7 @@ Desktop product events use the optional [product analytics service](../product-a
 <a id="conversation-assembly"></a>
 ## Conversation assembly
 
-Linux Desktop chat zoom scales the transcript, message cards, composer, and session panel together. The left navigation keeps its own text size. Resizing the transcript uses the scaled chat coordinates.
+The Linux desktop keeps the title row in place when the transcript scrolls to reveal a focused control. Its corner action gives the window buttons their vertical center. Chat zoom scales the transcript, message cards, composer, and session panel together. The left navigation keeps its own text size. Resizing the transcript uses the scaled chat coordinates.
 
 `UiConversation.events` is the single registry for event Definitions, and `UiConversation.views` is the single registry for target snapshot builders. Both registries reject duplicate keys, preserve registration order, return idempotent disposers, and rebuild existing bindings when their contribution roster changes. `UiConversation.binding(bindingOrSessionId)` returns one identity-stable Conversation binding for the current Session Controller binding. It does not open another event source. A View Definition may list the focus kinds it `accepts`; a focus is a `ConversationFocus` value tagged by `kind`, such as `{ kind: 'tool-call', callId }` or `{ kind: 'request', turn, step }`. Conversation supplies each Inspect callback only while a target accepting that kind has a visible View entry; Chat consumes these callbacks without selecting a target.
 

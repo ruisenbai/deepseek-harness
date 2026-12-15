@@ -14,16 +14,13 @@ type SessionReadChange = Extract<SessionReadFrame, { type: 'changed' }>
 const CARRIER_LOST: RemoteStreamCarrierFailure['code'] = 'gateway/carrier-lost'
 
 /**
- * Follow Host reading records into the status table's reading model and the desktop taskbar.
+ * Follow Host reading records into the status table's reading model.
  * The stream runs only while the current Peer may follow it, so a LiveShare viewer opens no stream and keeps
  * `readingReady` false; carrier reconnection replaces the complete reading baseline.
  * @param ctx - Client root context with `remote`, `remoteAccess`, and `sessions`.
  * @param status - status table whose reading model receives the records.
  */
 export function installReading(ctx: Context, status: UiSessionStatus): void {
-  const badge = (globalThis as typeof globalThis & { dshDesktop?: { taskbarBadge?: {
-    observe(records: readonly SessionReadChange['state'][], baseline: boolean): void
-  } } }).dshDesktop?.taskbarBadge
   const reading = status.reading
   // Each access grant runs one stream. Disposal stops failure reports and carrier retries at once, but a frame
   // already handed to the consumer can still arrive, so a revoked or superseded stream's frames are discarded.
@@ -44,8 +41,8 @@ export function installReading(ctx: Context, status: UiSessionStatus): void {
     const control = new RemoteSnapshotStream<SessionReadBaseline, SessionReadChange>(stream, {
       name: 'Session reading state',
       isSnapshot: (frame): frame is SessionReadBaseline => frame.type === 'baseline',
-      replace: (frame) => { if (current()) { reading.replace(frame.items); badge?.observe(frame.items, true) } },
-      update: (frame) => { if (current()) { reading.accept(frame.state); badge?.observe([frame.state], false) } },
+      replace: (frame) => { if (current()) reading.replace(frame.items) },
+      update: (frame) => { if (current()) reading.accept(frame.state) },
       failed: (error) => {
         reading.disconnected()
         console.error('[session-status] Reminders could not be synchronized. Reload the page to reconnect:', error)

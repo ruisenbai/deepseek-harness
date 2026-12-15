@@ -1536,6 +1536,7 @@ describe('desktop main startup', () => {
       titleBarStyle: 'hidden',
     })
     expect(harness.windows[0]!.options).not.toHaveProperty('titleBarOverlay')
+    expect(harness.ipcOn.mock.calls.map(([channel]) => channel)).not.toContain('dsh-desktop:taskbar-count')
     expect(harness.windows[0]!.setMenuBarVisibility).toHaveBeenCalledWith(false)
     const template = harness.menu.buildFromTemplate.mock.calls[0]![0]
     expect(template.filter(item => item.visible !== false)).toEqual([])

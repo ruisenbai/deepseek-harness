@@ -215,6 +215,10 @@
   display: none;
 }
 
+:global([data-linux-titlebar]) .headerCorner {
+  anchor-name: --dsh-linux-title-actions;
+}
+
 /* The tab row sits above the header paint so the active bar covers its rule. */
 .tabs {
   grid-column: 1 / -1;
@@ -449,6 +453,11 @@
    so wheel over the footer moves the flow. */
 .root[data-phase='active'] {
   overflow: hidden;
+}
+
+/* Revealing focused content must scroll the transcript without moving the title row. */
+:global([data-linux-titlebar]) .root[data-phase='active'] {
+  overflow: clip;
 }
 
 .root[data-phase='active'] .header {

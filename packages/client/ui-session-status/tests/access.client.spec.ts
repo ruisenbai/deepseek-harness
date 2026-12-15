@@ -120,26 +120,19 @@ it('starts the stream when access is granted and stops it when access is revoked
   expect(b.report).not.toHaveBeenCalled()
 })
 
-it('forwards confirmed read positions and replacement baselines to the Linux taskbar', async () => {
-  const observe = vi.fn()
-  vi.stubGlobal('dshDesktop', { taskbarBadge: { observe } })
-  let stream: ReturnType<typeof drivenStream> | undefined
-  try {
-    const b = await harness(true, true)
-    stream = b.streams[0]!
-    const unread = record('unseen')
-    stream.push({ type: 'baseline', items: [unread] })
-    await vi.waitFor(() => { expect(observe).toHaveBeenNthCalledWith(1, [unread], true) })
-    const read = { ...unread, readTurn: 1 }
-    stream.push({ type: 'changed', state: read })
-    await vi.waitFor(() => { expect(observe).toHaveBeenNthCalledWith(2, [read], false) })
-    stream.reconnect()
-    stream.push({ type: 'baseline', items: [] })
-    await vi.waitFor(() => { expect(observe).toHaveBeenNthCalledWith(3, [], true) })
-  } finally {
-    stream?.end()
-    vi.unstubAllGlobals()
-  }
+it('updates in-app reminders on completion, reading and reconnection', async () => {
+  const b = await harness(true, true)
+  const stream = b.streams[0]!
+  const unread = record('unseen')
+  const reminded = () => b.status.getSnapshot().get(unread.sessionId)?.completionUnread
+  stream.push({ type: 'baseline', items: [unread] })
+  await vi.waitFor(() => { expect(reminded()).toBe(true) })
+  stream.push({ type: 'changed', state: { ...unread, readTurn: 1 } })
+  await vi.waitFor(() => { expect(reminded()).toBe(false) })
+  stream.reconnect()
+  stream.push({ type: 'baseline', items: [{ ...unread, completedTurn: 2, readTurn: 1 }] })
+  await vi.waitFor(() => { expect(reminded()).toBe(true) })
+  stream.end()
 })
 
 it('discards frames a revoked stream still delivers and leaves reading unavailable', async () => {

@@ -27,12 +27,18 @@ describe('navigation without a selected Session', () => {
       if (platform !== 'web') {
         await page.addInitScript(({ value, snapshot }) => {
           Object.assign(window, { dshDesktop: { protocolVersion: 1,
+            ...(value === 'linux' ? { windowControls: {
+              isMaximized: () => false, subscribe: () => () => {}, command: async () => {},
+            } } : {}),
             keyboard: { subscribe: () => () => {}, closeWindow: async () => {} },
             shortcuts: { get: async () => ({ ...snapshot, status: 'ready' }),
               subscribe: () => () => {}, recording: async () => {},
               edit: async () => ({ status: 'not-ready', snapshot }) },
           } })
-          const mark = () => { document.documentElement.setAttribute('data-platform', value) }
+          const mark = () => {
+            document.documentElement.setAttribute('data-platform', value)
+            if (value === 'linux') document.documentElement.setAttribute('data-linux-titlebar', '')
+          }
           if (document.documentElement === null) document.addEventListener('DOMContentLoaded', mark, { once: true })
           else mark()
         }, { value: platform, snapshot: initialShortcutConfig() })
@@ -44,6 +50,11 @@ describe('navigation without a selected Session', () => {
       expect(await sessionHeader.count()).toBe(0)
       const header = page.locator('[data-slot="conversation.header"] > header')
       expect(await header.evaluate(element => element.getBoundingClientRect().height)).toBe(40)
+      if (platform === 'linux') {
+        const controls = page.locator('[data-linux-window-controls]')
+        await controls.waitFor()
+        expect(await controls.evaluate(element => element.getBoundingClientRect().top)).toBe(11)
+      }
       await page.getByRole('button', { name: 'Collapse sidebar', exact: true }).click()
       const reopen = platform === 'darwin'
         ? page.locator('[data-shell-leading]').getByRole('button', { name: 'Open sidebar', exact: true })

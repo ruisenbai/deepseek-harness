@@ -1,7 +1,8 @@
-/* Window actions share the existing 50px header's centerline. */
+/* Pages without a conversation corner keep the standard 25px centerline. */
 .controls {
   position: fixed;
-  top: 11px;
+  position-anchor: --dsh-linux-title-actions;
+  top: calc(anchor(center, 25px) - 14px);
   right: 12px;
   z-index: 1100;
   display: flex;

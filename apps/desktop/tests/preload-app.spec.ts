@@ -40,6 +40,15 @@ it('installs sidebar font synchronization only for the application main frame', 
   }
 })
 
+it('exposes Linux window actions without a taskbar badge bridge', async () => {
+  vi.stubGlobal('location', new URL('dsh-app://app/'))
+  vi.stubGlobal('process', { ...process, platform: 'linux', isMainFrame: true })
+  await import('../src/preload-app.ts')
+  const api = electron.contextBridge.exposeInMainWorld.mock.calls.find(([name]) => name === 'dshDesktop')?.[1]
+  expect(api).toHaveProperty('windowControls')
+  expect(api).not.toHaveProperty('taskbarBadge')
+})
+
 it('reads only native login API-key presence through the onboarding bridge', async () => {
   vi.stubGlobal('location', new URL('dsh-app://app/'))
   electron.ipcRenderer.invoke.mockResolvedValueOnce(true)
