@@ -29,7 +29,7 @@ it('publishes native state before notifying, removes listeners, and cleans up at
   const late = vi.fn()
   bridge.subscribe(late)
   window.dispatchEvent(new Event('pagehide'))
-  expect(ipc.off).toHaveBeenCalledWith(DESKTOP_IPC.windowMaximized, receive)
+  expect(ipc.off).toHaveBeenCalledWith(DESKTOP_IPC.linuxMaximized, receive)
   receive({}, false)
   expect(late).not.toHaveBeenCalled()
 })

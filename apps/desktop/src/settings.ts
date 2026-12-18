@@ -2,16 +2,17 @@
 import { DesktopSettingsFile, type DesktopUpdatePreferences } from './settings-file.ts'
 import { DEFAULT_DESKTOP_SIDEBAR_FONT_SIZE, type DesktopSidebarFontSize } from './sidebar-font-size.ts'
 
-/** Resolved popup preference; channel failures do not disable a valid popup preference. */
+/** Startup preferences for the Linux tray and optional test-auth popup. */
 export interface DesktopSettings {
   readonly sidebarFontSize: DesktopSidebarFontSize
+  readonly linuxTrayEnabled: boolean
   readonly updates: Pick<DesktopUpdatePreferences, 'allowTestAuthPopupWindow'>
 }
 
 /**
- * Initialize the shared document explicitly at startup, then resolve the popup preference.
+ * Initialize the shared document explicitly at startup, then resolve shell preferences independently.
  * @param userData - Electron userData, independent of DSH_HOME.
- * @returns Independent popup and sidebar preferences, using defaults with diagnostics on failure.
+ * @returns Resolved popup, tray, and sidebar preferences with independent defaults.
  */
 export async function readDesktopSettings(userData: string): Promise<DesktopSettings> {
   const file = new DesktopSettingsFile(userData)
@@ -24,14 +25,21 @@ export async function readDesktopSettings(userData: string): Promise<DesktopSett
     }
   }
   const preference = result.kind === 'ready' ? result.fields.allowTestAuthPopupWindow : undefined
-  if (preference?.kind === 'valid') return { sidebarFontSize, updates: { allowTestAuthPopupWindow: preference.value } }
+  const tray = result.kind === 'ready' ? result.fields.linuxTrayEnabled : undefined
+  if (tray?.kind === 'invalid') {
+    try { console.warn(`desktop settings: ${file.path}: linuxTrayEnabled must be a boolean`) } catch (_logError) {
+      // An unavailable diagnostic stream must not block startup or discard other preferences.
+    }
+  }
+  const linuxTrayEnabled = tray?.kind === 'valid' ? tray.value : true
+  if (preference?.kind === 'valid') return { linuxTrayEnabled, sidebarFontSize, updates: { allowTestAuthPopupWindow: preference.value } }
   const error = result.kind === 'error' ? result.error : preference?.kind === 'invalid' ? preference.error : undefined
   if (error) {
     try { console.warn(`desktop settings: ${file.path}: using defaults because settings could not be loaded`, error) } catch (_logError) {
       // Optional popup settings remain disabled even when diagnostic output is unavailable.
     }
   }
-  return { sidebarFontSize, updates: { allowTestAuthPopupWindow: false } }
+  return { linuxTrayEnabled, sidebarFontSize, updates: { allowTestAuthPopupWindow: false } }
 }
 
 /** Tray save result; failed storage operations retain the currently displayed size. */

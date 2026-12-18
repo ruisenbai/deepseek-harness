@@ -1,6 +1,7 @@
 {
-  "type": "warning",
-  "title": "DeepSeek Harness",
+  "type": "none",
+  "icon": {},
+  "title": "",
   "message": "Restart DeepSeek Harness?",
   "detail": "Running tasks will be interrupted, and scheduled tasks will not run while the app is closed.",
   "buttons": [

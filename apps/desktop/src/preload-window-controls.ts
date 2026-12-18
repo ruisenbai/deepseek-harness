@@ -12,9 +12,9 @@ export function createLinuxWindowControls(): DesktopWindowControls {
     maximized = value
     for (const listener of listeners) listener()
   }
-  ipcRenderer.on(DESKTOP_IPC.windowMaximized, receive)
+  ipcRenderer.on(DESKTOP_IPC.linuxMaximized, receive)
   window.addEventListener('pagehide', () => {
-    ipcRenderer.off(DESKTOP_IPC.windowMaximized, receive)
+    ipcRenderer.off(DESKTOP_IPC.linuxMaximized, receive)
     listeners.clear()
   }, { once: true })
   return {

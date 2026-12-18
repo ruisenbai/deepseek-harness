@@ -10,7 +10,8 @@
   },
   {
     "role": "quit",
-    "visible": false,
-    "accelerator": "Control+Q"
+    "label": "Quit DeepSeek Harness",
+    "accelerator": "Ctrl+Q",
+    "visible": false
   }
 ]

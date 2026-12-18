@@ -44,8 +44,8 @@ export function markDocumentPlatform(): void {
 }
 
 /**
- * Mirrors the desktop window's fullscreen state onto `<html data-fullscreen>` so
- * CSS drops the clearance for hidden native window controls. The main
+ * Mirrors fullscreen state on macOS, Windows and Linux onto `<html data-fullscreen>` so
+ * CSS can hide the Linux caption and drop the space reserved for hidden window controls. The main
  * process sends the state on every transition and after each load.
  */
 export function syncWindowFullscreen(): void {

@@ -1,4 +1,4 @@
-/** Windows and Linux system tray: window activation and explicit application actions. */
+/** Desktop system tray: the always-present way back to a hidden window and the explicit quit entry. */
 
 import { Menu, nativeImage, Tray, type MenuItemConstructorOptions } from 'electron'
 import { formatDesktopMessage, type DesktopLocale } from './locale.ts'
@@ -6,7 +6,7 @@ import { DEFAULT_DESKTOP_SIDEBAR_FONT_SIZE, DESKTOP_SIDEBAR_FONT_SIZES, type Des
 
 /** Main-process actions exposed through the tray. */
 export interface DesktopTrayOptions {
-  /** Multi-size ICO on Windows, application PNG on Linux. */
+  /** Windows multi-size ICO or Linux application PNG. */
   readonly iconPath: string
   readonly locale: () => DesktopLocale
   /** Handle primary activation: show on Windows, toggle restore/minimize on Linux. */
