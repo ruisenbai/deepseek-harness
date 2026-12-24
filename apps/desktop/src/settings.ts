@@ -12,11 +12,19 @@ export interface DesktopSettings {
 /**
  * Initialize the shared document explicitly at startup, then resolve shell preferences independently.
  * @param userData - Electron userData, independent of DSH_HOME.
+ * @param defaultChannel - Package default for installations without a saved channel.
  * @returns Resolved popup, tray, and sidebar preferences with independent defaults.
  */
-export async function readDesktopSettings(userData: string): Promise<DesktopSettings> {
+export async function readDesktopSettings(userData: string, defaultChannel: 'stable' | 'develop' = 'stable'): Promise<DesktopSettings> {
   const file = new DesktopSettingsFile(userData)
-  const result = await file.initialize()
+  const initialized = await file.initialize(defaultChannel)
+  const writeError = initialized.kind === 'error' && initialized.error.problem.kind === 'write' ? initialized.error : undefined
+  const result = writeError ? await file.read() : initialized
+  if (writeError) {
+    try { console.warn(`desktop settings: initialization failed for ${file.path}, will recheck on next startup`, writeError) } catch (_error) {
+      // Logging must not block updates.
+    }
+  }
   const font = result.kind === 'ready' ? result.fields.sidebarFontSize : undefined
   const sidebarFontSize = font?.kind === 'valid' ? font.value : DEFAULT_DESKTOP_SIDEBAR_FONT_SIZE
   if (font?.kind === 'invalid') {
