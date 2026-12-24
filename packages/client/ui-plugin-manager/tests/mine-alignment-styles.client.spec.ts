@@ -63,9 +63,10 @@ describe('My Plugins workspace styles', () => {
   it('uses a 16px title-only header inset without changing tabbed header spacing and keeps action gaps at 12px', () => {
     const header = page.match(/^\.pageBody > \.pageBar\.pageBarWorkspace\s*\{([^}]+)\}/m)?.[1]
     const titleOnly = page.match(/^\.pageBody > \.pageBar\.pageBarWorkspace:not\(\.pageBarWithTabs\)\s*\{([^}]+)\}/m)?.[1]
-    expect(header).toContain('padding-inline: var(--plugin-market-inset) 16px;')
+    expect(header).toContain('--plugin-bar-start: var(--plugin-market-inset);')
+    expect(header).toContain('--plugin-bar-end: 16px;')
     expect(header).toContain('--plugin-header-action-gap: 12px;')
-    expect(titleOnly).toContain('padding-inline-start: 16px;')
+    expect(titleOnly).toContain('--plugin-bar-start: 16px;')
     expect(page).toContain('--plugin-tab-inline-padding: 6px;')
   })
 

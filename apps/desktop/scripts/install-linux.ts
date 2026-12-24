@@ -1,10 +1,11 @@
 /** Install a prepared Linux application for one user and publish its desktop launcher atomically. */
 
-import { cpSync, mkdirSync, mkdtempSync, renameSync, rmSync, statSync, writeFileSync } from 'node:fs'
+import { cpSync, existsSync, mkdirSync, mkdtempSync, readFileSync, renameSync, rmSync, statSync, writeFileSync } from 'node:fs'
 import { homedir } from 'node:os'
 import { join, resolve } from 'node:path'
 import { parseArgs } from 'node:util'
 import { desktopTargetBuildPaths } from './desktop-build-paths.mjs'
+import desktopPackage from '../package.json' with { type: 'json' }
 
 /** Prepared application and user-owned installation prefix. */
 export interface LinuxDesktopInstallOptions {
@@ -27,10 +28,23 @@ function desktopExecutable(path: string): string {
   return desktopValue(`"${path.replace(/[\\"`$]/gu, '\\$&').replaceAll('%', '%%')}"`)
 }
 
+/** Recognize this installer's own launch command and carry forward a customized icon field. */
+function previousInstall(file: string, installations: string): { icon?: string } | undefined {
+  if (!existsSync(file)) return undefined
+  const entry = readFileSync(file, 'utf8')
+  const command = /^Exec=(?:\/usr\/bin\/env -- )?(.+)$/mu.exec(entry)?.[1]
+  const build = command && /\/(build-[A-Za-z0-9]+)\/deepseek-harness" %U$/u.exec(command)?.[1]
+  if (!build) return undefined
+  const directory = join(installations, build)
+  if (command !== `${desktopExecutable(join(directory, 'deepseek-harness'))} %U`) return undefined
+  const icon = /^Icon=(.+)$/mu.exec(entry)?.[1]
+  return icon && icon !== desktopValue(join(directory, 'resources', 'icon.png')) ? { icon } : {}
+}
+
 /**
  * Copy a prepared application and replace its desktop entry after every file has been copied.
- * Previous application copies remain usable by running processes. A failed copy or publication
- * removes the new copy and retains the previous desktop entry.
+ * Previous application copies remain usable by running processes. Once the new entry is published,
+ * an older installer-owned launcher forwards existing shortcuts to it. A retry can finish this step.
  * @param options - Prepared Linux application directory and user installation prefix.
  * @returns Installed paths; launching uses the copied application independently of the checkout.
  * @throws If required application files are absent or copying or desktop-entry publication fails.
@@ -44,8 +58,12 @@ export function installLinuxDesktop(options: LinuxDesktopInstallOptions): LinuxD
   const applications = join(resolve(options.prefix), 'share', 'applications')
   mkdirSync(installations, { recursive: true })
   mkdirSync(applications, { recursive: true })
+  const desktopFile = join(applications, desktopPackage.desktopName)
+  const windowClass = desktopPackage.desktopName.replace(/\.desktop$/u, '')
+  const legacyFile = join(applications, 'com.deepseek.harness.desktop')
+  const legacy = previousInstall(legacyFile, installations)
+  const previous = previousInstall(desktopFile, installations) ?? legacy
   const directory = mkdtempSync(join(installations, 'build-'))
-  const desktopFile = join(applications, 'com.deepseek.harness.desktop')
   let published = false
   let staging: string | undefined
   try {
@@ -54,13 +72,21 @@ export function installLinuxDesktop(options: LinuxDesktopInstallOptions): LinuxD
     const entry = join(staging, 'entry.desktop')
     writeFileSync(entry, [
       '[Desktop Entry]', 'Type=Application', 'Name=DeepSeek Harness',
-      `Exec=${desktopExecutable(join(directory, 'deepseek-harness'))} %U`,
-      `Icon=${desktopValue(join(directory, 'resources', 'icon.png'))}`,
-      'Terminal=false', 'Categories=Development;', 'StartupWMClass=com.deepseek.harness',
+      // xdg-utils resolves the first word before interpreting quoted paths, as for the AppImage.
+      `Exec=/usr/bin/env -- ${desktopExecutable(join(directory, 'deepseek-harness'))} %U`,
+      `Icon=${previous?.icon ?? desktopValue(join(directory, 'resources', 'icon.png'))}`,
+      'Terminal=false', 'Categories=Development;', `StartupWMClass=${windowClass}`,
       'MimeType=x-scheme-handler/dsh;', '',
     ].join('\n'), { mode: 0o644 })
     renameSync(entry, desktopFile)
     published = true
+    if (legacy) {
+      writeFileSync(entry, [
+        '[Desktop Entry]', 'Type=Application', 'Name=DeepSeek Harness', 'NoDisplay=true',
+        `Exec=gio launch ${desktopExecutable(desktopFile)} %U`, 'Terminal=false', '',
+      ].join('\n'), { mode: 0o644 })
+      renameSync(entry, legacyFile)
+    }
     return { directory, desktopFile }
   } finally {
     if (staging !== undefined) rmSync(staging, { recursive: true, force: true })

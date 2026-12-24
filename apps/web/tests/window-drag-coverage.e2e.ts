@@ -668,6 +668,50 @@ describe('web e2e: macOS window drag coverage', () => {
     }
   })
 
+  it.each([false, true])('keeps every Linux Plugins toolbar button clickable beside the window controls with tabs=%s', async (hasTabs) => {
+    const host = hasTabs ? await launchWebScaffold({
+      profile: { packages: [], bundles: ['@deepseek-ai/dsh-experimental-plugin-market-bundle'] },
+    }) : scaffold
+    try {
+      const { page, tripwire } = await desktopPage('linux', host)
+      try {
+        await page.getByRole('button', { name: 'Plugins', exact: true }).click()
+        const toolbar = page.locator('[data-plugin-toolbar]')
+        const add = toolbar.getByRole('button', { name: 'Add plugin', exact: true })
+        await add.waitFor()
+        if (hasTabs) {
+          // A contributed tab chooses its own localized label.
+          await page.locator('[data-plugin-bar] [role="tab"] [data-text]').last().evaluate((label) => {
+            label.textContent = 'Plugin Marketplace'
+            label.setAttribute('data-text', 'Plugin Marketplace')
+          })
+        }
+        for (const width of [1280, 800, 520, 390, 1280]) {
+          await page.setViewportSize({ width, height: 740 })
+          await settled(page)
+          const buttons = page.locator('[data-plugin-bar] button:visible, [data-linux-window-controls] button:visible')
+          const missed = await buttons.evaluateAll(elements => elements.filter((element) => {
+            const box = element.getBoundingClientRect()
+            const y = box.top + box.height / 2
+            return [box.left + 2, box.left + box.width / 2, box.right - 2].some(x =>
+              !element.contains(document.elementFromPoint(x, y)))
+          }).map(element => element.getAttribute('aria-label') ?? element.textContent))
+          expect(missed, `Unreachable buttons at ${width}px`).toEqual([])
+          const caption = await page.locator('[data-linux-window-controls]').boundingBox()
+          const last = await toolbar.locator('button').last().boundingBox()
+          expect(last!.x + last!.width).toBeLessThanOrEqual(caption!.x - 8)
+        }
+        await toolbar.locator('[aria-haspopup="menu"]').click()
+        await page.getByRole('menu').waitFor()
+        await page.keyboard.press('Escape')
+        await add.click()
+        await page.getByRole('dialog', { name: 'Add plugin', exact: true }).waitFor()
+        expect(await page.locator('html').getAttribute('data-test-window-action')).toBeNull()
+        expect(tripwire.pageErrors).toEqual([])
+      } finally { await page.close() }
+    } finally { if (host !== scaffold) await host.close() }
+  })
+
   it.each(['darwin', 'win32'] as const)('%s keeps compact Plugins controls below native chrome in both sidebar states', async (platform) => {
     const { page, tripwire } = await desktopPage(platform)
     try {

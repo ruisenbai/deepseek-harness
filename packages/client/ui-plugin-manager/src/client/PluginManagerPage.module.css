@@ -55,7 +55,9 @@
   max-width: none;
   margin-inline: calc(-1 * var(--plugin-page-inset));
   box-sizing: border-box;
-  padding-inline: var(--plugin-page-inset);
+  padding-inline:
+    max(var(--plugin-bar-start, var(--plugin-page-inset)), var(--plugin-chrome-start, 0px))
+    max(var(--plugin-bar-end, var(--plugin-page-inset)), var(--plugin-chrome-end, 0px));
 }
 
 .pageBar > .pageHead {
@@ -65,9 +67,9 @@
 }
 
 :global([data-linux-titlebar]) .pageBody > .pageBar {
-  padding-inline-start: max(var(--plugin-page-inset), calc(var(--dsh-linux-header-start, 0px) + 12px),
+  --plugin-chrome-start: max(calc(var(--dsh-linux-header-start, 0px) + 12px),
     calc(var(--dsh-frame-leading-clearance, 0px) + 12px));
-  padding-inline-end: max(var(--plugin-page-inset), calc(var(--dsh-linux-header-end, 0px) + 12px));
+  --plugin-chrome-end: calc(var(--dsh-linux-header-end, 0px) + 12px);
 }
 
 /* Spans the page's full width, so its scrollbar sits at the page edge, and re-centres the column inside. */
@@ -116,13 +118,14 @@
   z-index: 5;
   width: calc(100cqw + 2 * var(--plugin-page-inset));
   margin-inline: 0;
-  padding-inline: var(--plugin-market-inset) 16px;
+  --plugin-bar-start: var(--plugin-market-inset);
+  --plugin-bar-end: 16px;
   background: var(--dsw-alias-bg-base);
   border-bottom: 0.5px solid var(--dsw-alias-border-l3);
 }
 
 .pageBody > .pageBar.pageBarWorkspace:not(.pageBarWithTabs) {
-  padding-inline-start: 16px;
+  --plugin-bar-start: 16px;
 }
 
 .pageBarWorkspace > .pageHead {
@@ -200,6 +203,45 @@
   padding: 0;
   margin-inline: calc(-1 * var(--plugin-tab-inline-padding)) 0;
   height: 36px;
+}
+
+/* Extra contributed tabs scroll inside their own grid track beside the actions. */
+:global([data-linux-titlebar]) .pageBarWorkspace .pageTabs {
+  overflow-x: auto;
+  scrollbar-width: none;
+}
+
+:global([data-linux-titlebar]) .pageBarWorkspace .pageTabList {
+  margin-inline-start: 0;
+}
+
+/* In a narrow panel only the actions share the caption row. The title or tabs
+   use the full row below, including the space beneath the window buttons. */
+@container plugin-page (max-width: 560px) {
+  :global([data-linux-titlebar]:not([data-fullscreen])) .pageBody:has(> .pageBarWorkspace .toolbar:not([hidden])) {
+    --plugin-header-compact-height: 88px;
+  }
+
+  :global([data-linux-titlebar]:not([data-fullscreen])) .pageBarWorkspace:has(.toolbar:not([hidden])) > .pageHead {
+    grid-template-columns: minmax(0, 1fr);
+    row-gap: 4px;
+  }
+
+  :global([data-linux-titlebar]:not([data-fullscreen])) .pageBarWorkspace:has(.toolbar:not([hidden])) {
+    padding-inline: var(--plugin-bar-start) var(--plugin-bar-end);
+  }
+
+  :global([data-linux-titlebar]:not([data-fullscreen])) .pageBarWorkspace:has(.toolbar:not([hidden])) :is(.pageHeading, .pageTabs) {
+    grid-row: 2;
+  }
+
+  :global([data-linux-titlebar]:not([data-fullscreen])) .pageBarWorkspace .toolbar {
+    grid-column: 1;
+    grid-row: 1;
+    margin-inline:
+      max(0px, calc(var(--plugin-chrome-start) - var(--plugin-bar-start)))
+      max(0px, calc(var(--plugin-chrome-end) - var(--plugin-bar-end)));
+  }
 }
 
 .pageBarWorkspace .pageTabList button[role='tab'] {
