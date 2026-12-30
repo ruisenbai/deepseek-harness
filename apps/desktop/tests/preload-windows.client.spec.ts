@@ -27,21 +27,17 @@ it.each(['darwin'] as const)('does not install Windows controls on %s', (platfor
   expect(send).not.toHaveBeenCalled()
 })
 
-it('shares the workspace menu on Linux without sending native overlay colors', async () => {
+it('leaves Linux workspace controls to the app frame without adding a second menu', () => {
   vi.spyOn(process, 'platform', 'get').mockReturnValue('linux')
   const seat = document.createElement('div')
   seat.dataset.shellOverlay = ''
   document.body.append(seat)
-  document.documentElement.lang = 'en'
   installWorkspaceCaption()
-  const labels = (): string[] => Array.from(document.querySelector('[data-windows-menu]')!.shadowRoot!.querySelectorAll('button'), button => button.textContent)
-  expect(labels()).toEqual(['Application', 'Edit'])
-  expect(linuxControls).toHaveBeenCalledOnce()
-  document.documentElement.lang = 'zh-CN'
-  await vi.waitFor(() => { expect(labels()).toEqual(['应用', '编辑']) })
-  expect(send).not.toHaveBeenCalled()
-  window.dispatchEvent(new Event('pagehide'))
+  window.dispatchEvent(new Event('DOMContentLoaded'))
+  expect(document.documentElement.hasAttribute('data-windows-titlebar')).toBe(false)
   expect(document.querySelector('[data-windows-menu]')).toBeNull()
+  expect(linuxControls).not.toHaveBeenCalled()
+  expect(send).not.toHaveBeenCalled()
 })
 
 it('synchronizes live language and palette changes and stops observing a closed document', async () => {
